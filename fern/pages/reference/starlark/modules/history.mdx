@@ -70,6 +70,7 @@ This module is used to record node history.
 - [is_broken](#is_broken)
 - [last_event](#last_event)
 - [record_v2](#record_v2)
+- [retire_breakfix](#retire_breakfix)
 - [set_breakfix_id](#set_breakfix_id)
 - [set_cluster_id](#set_cluster_id)
 - [set_occurred_at](#set_occurred_at)
@@ -351,6 +352,26 @@ Records a node history event.
 <StarlarkParam name="state" type="string">The state of the node to record.</StarlarkParam>
 <StarlarkParam name="occurred_at" type="string" optional>The time to record the event at.</StarlarkParam>
 <StarlarkParam name="tags" type="dict[string:string]" optional>A dictionary of tags to record with the event.</StarlarkParam>
+</StarlarkParams>
+
+</StarlarkMember>
+
+## retire_breakfix
+
+<StarlarkMember signature="history.retire_breakfix(entry_id, hostname, owner_workflow_id, owner_run_id, expected_tags, reason)">
+Append an administrative exit to an exact episode after its assignments resolve and the retiring run completes and all recorded owning runs stop. Does not resolve assignments or verify replacement hardware. The caller must verify the replacement return. Retries return already\_exited without another write. Late assignments remain independently reviewable.
+
+<StarlarkParams label="Parameters">
+<StarlarkParam name="entry_id" type="int">Exact ENTERED\_BREAKFIX event ID.</StarlarkParam>
+<StarlarkParam name="hostname" type="string">Expected hostname.</StarlarkParam>
+<StarlarkParam name="owner_workflow_id" type="string">Exact retiring workflow ID.</StarlarkParam>
+<StarlarkParam name="owner_run_id" type="string">Exact retiring run ID. Must be COMPLETED.</StarlarkParam>
+<StarlarkParam name="expected_tags" type="dict[string:string]">Nonempty identity tags that must match the entry exactly.</StarlarkParam>
+<StarlarkParam name="reason" type="string">Reason and replacement verification reference.</StarlarkParam>
+</StarlarkParams>
+
+<StarlarkParams label="Returns">
+<StarlarkParam name="status" type="string">retired, already\_exited, assignments\_pending, workflow\_pending, or history\_changed. Unknown workflow state or invalid identity raises an error.</StarlarkParam>
 </StarlarkParams>
 
 </StarlarkMember>

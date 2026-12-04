@@ -40,7 +40,7 @@ const distinctTagKeysLookback = 30 * 24 * time.Hour
 
 // Insert inserts a single node history record.
 func (mod *Module) Insert(ctx context.Context, rec *NodeHistory) (err error) {
-	return mod.insert(ctx, mod.pool, rec)
+	return mod.BatchInsert(ctx, []*NodeHistory{rec})
 }
 
 // BatchInsert inserts a list of node history record in a transaction.
@@ -53,8 +53,15 @@ func (mod *Module) BatchInsert(ctx context.Context, records []*NodeHistory) (err
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	hosts := make([]string, 0, len(records))
 	for _, rec := range records {
-		err = mod.insert(ctx, tx, rec)
+		hosts = append(hosts, rec.Hostname)
+	}
+	if err = lockHistoryHostnames(ctx, tx, hosts); err != nil {
+		return err
+	}
+	for _, rec := range records {
+		err = mod.insert(ctx, tx, rec, nil)
 		if err != nil {
 			return fmt.Errorf("failed to insert history for node %s: %w", rec.Hostname, err)
 		}
@@ -325,7 +332,7 @@ func (mod *Module) CloseBreakfix(ctx context.Context, breakfixID int, occurredAt
 	return err
 }
 
-func (mod *Module) insert(ctx context.Context, pg postgresOperator, rec *NodeHistory) (err error) {
+func (mod *Module) insert(ctx context.Context, pg postgresOperator, rec *NodeHistory, parent *int) (err error) {
 	tags := rec.Tags
 	if tags == nil {
 		tags = map[string]string{}
@@ -373,6 +380,7 @@ func (mod *Module) insert(ctx context.Context, pg postgresOperator, rec *NodeHis
 				COALESCE(@created_at, now()),
 				COALESCE(@occurred_at, now()),
 				COALESCE(
+					@parent,
 					(SELECT breakfix_id FROM node_history
 					 WHERE hostname=@hostname AND tenant_uuid=@tenant_uuid AND event_type=@entered_breakfix
 					   AND occurred_at<=COALESCE(@occurred_at, now())
@@ -385,6 +393,7 @@ func (mod *Module) insert(ctx context.Context, pg postgresOperator, rec *NodeHis
 				@tenant_uuid
 			)`,
 			pgx.NamedArgs{
+				"parent":           parent,
 				"hostname":         rec.Hostname,
 				"workflow_id":      rec.WorkflowID,
 				"run_id":           rec.RunID,
