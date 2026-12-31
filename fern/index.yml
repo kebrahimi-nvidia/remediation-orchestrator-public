@@ -582,6 +582,12 @@ navigation:
               - page: "screentest.AppendPipelineEligibleNodesFilterResult"
                 slug: "screentest.appendpipelineeligiblenodesfilterresult"
                 path: ./pages/reference/starlark/types/screentest.appendpipelineeligiblenodesfilterresult.mdx
+              - page: "screentest.ClaimNodeOutcome"
+                slug: "screentest.claimnodeoutcome"
+                path: ./pages/reference/starlark/types/screentest.claimnodeoutcome.mdx
+              - page: "screentest.ClaimNodesResult"
+                slug: "screentest.claimnodesresult"
+                path: ./pages/reference/starlark/types/screentest.claimnodesresult.mdx
               - page: "screentest.ClaimedNode"
                 slug: "screentest.claimednode"
                 path: ./pages/reference/starlark/types/screentest.claimednode.mdx

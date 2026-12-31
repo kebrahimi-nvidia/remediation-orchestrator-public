@@ -11,6 +11,7 @@ go_library(
     srcs = [
         "agent_classification_fanout_workflow.go",
         "batch_launch.go",
+        "claim_workflow.go",
         "claimed_nodes.go",
         "classification_agent_runner.go",
         "classification_agent_runner_shadow.go",
@@ -248,6 +249,7 @@ go_test(
     srcs = [
         "agent_classification_fanout_workflow_test.go",
         "batch_launch_test.go",
+        "claim_workflow_test.go",
         "claimed_nodes_test.go",
         "classification_agent_runner_test.go",
         "classification_corrections_test.go",

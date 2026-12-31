@@ -1,0 +1,78 @@
+---
+title: "screentest.ClaimNodeOutcome"
+---
+
+{/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */}
+
+import { StarlarkMember } from "../../../../components/StarlarkMember";
+
+One machine's outcome in screentest.claim_nodes()
+
+## Members
+
+- [claim_id](#claim_id)
+- [data_hall](#data_hall)
+- [error](#error)
+- [instance_id](#instance_id)
+- [machine_id](#machine_id)
+- [overlay_ip](#overlay_ip)
+- [run_id](#run_id)
+- [status](#status)
+- [workflow_id](#workflow_id)
+
+## claim_id
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.claim_id" type="string">
+Screening claim ID on the instance (set once Ready)
+</StarlarkMember>
+
+## data_hall
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.data_hall" type="string">
+Data hall the machine was found in (set once Ready)
+</StarlarkMember>
+
+## error
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.error" type="string">
+Failure reason when status is failed
+</StarlarkMember>
+
+## instance_id
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.instance_id" type="string">
+Claimed NICo instance ID (set once Ready)
+</StarlarkMember>
+
+## machine_id
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.machine_id" type="string">
+NICo machine ID
+</StarlarkMember>
+
+## overlay_ip
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.overlay_ip" type="string">
+Overlay IP the machine is reachable on while claimed
+</StarlarkMember>
+
+## run_id
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.run_id" type="string">
+Claim workflow run ID
+</StarlarkMember>
+
+## status
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.status" type="string">
+claimed, launched, or failed
+</StarlarkMember>
+
+## workflow_id
+
+<StarlarkMember signature="screentest.ClaimNodeOutcome.workflow_id" type="string">
+Claim workflow ID (deterministic per machine)
+</StarlarkMember>

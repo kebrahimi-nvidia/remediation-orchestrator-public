@@ -49,6 +49,7 @@ The screentest module provides multi-rack screen testing orchestration capabilit
 - [append_e2e_eligible_nodes_filter](#append_e2e_eligible_nodes_filter)
 - [apply_node_transition](#apply_node_transition)
 - [batch_apply_node_transition](#batch_apply_node_transition)
+- [claim_nodes](#claim_nodes)
 - [create_e2e_domain_threshold_override](#create_e2e_domain_threshold_override)
 - [create_orchestration_event](#create_orchestration_event)
 - [create_phase_event](#create_phase_event)
@@ -219,6 +220,23 @@ Record one pipeline node transition and state projection across a cohort of node
 <StarlarkParams label="Returns">
 <StarlarkParam name="skipped_hostnames" type="list[string]">Hostnames with no datacenter\_node\_id in the registry. These were not written; every other node was.</StarlarkParam>
 <StarlarkParam name="failed_hostnames" type="list[string]">Hostnames whose write failed. These were not written; every other node was.</StarlarkParam>
+</StarlarkParams>
+
+</StarlarkMember>
+
+## claim_nodes
+
+<StarlarkMember signature="screentest.claim_nodes(machine_ids, vpc_id, wait?)">
+Claim NICo machines for screening. The call starts one screentest\_claim\_nodes batch workflow for the list. The batch starts one screentest\_claim\_node workflow per machine ID. Each one creates an instance on that machine in the given VPC, boots the current screening OS, and labels it so screentest.list\_claimed\_nodes returns the node once the node registry has it. Each claim finds the data hall whose NICo has the machine, so one call may hold machines from several data halls. The VPC must exist under the same ID in each of those data halls. NICo picks the network inside the VPC. A machine that has any health alert is refused. Listing claimed nodes also requires claim\_scoped\_selection\_enabled in the screentest module config, and the default listing returns only Ready instances that have an overlay IP. Per-machine workflow IDs are deterministic (screentest-claim-&lt;machine\_id&gt;), so a second call for a machine whose claim is still running does not start another claim and reports that machine as failed. Fail-forward: per-machine failures come back in the result while successes stand, with no rollback. Example: r = screentest.claim\_nodes(\["fm100..."\], "&lt;vpc-id&gt;")
+
+<StarlarkParams label="Parameters">
+<StarlarkParam name="machine_ids" type="list[string]">NICo machine IDs to claim; a machine may appear only once.</StarlarkParam>
+<StarlarkParam name="vpc_id" type="string">NICo VPC the instances are created in.</StarlarkParam>
+<StarlarkParam name="wait" type="bool" optional>Wait for every instance to reach Ready. False returns once the batch workflow has started, with its workflow ID. The batch keeps running on its own, and its result holds the per-machine outcomes.</StarlarkParam>
+</StarlarkParams>
+
+<StarlarkParams label="Returns">
+<StarlarkParam name="result" type="screentest.ClaimNodesResult">ClaimNodesResult with per-machine outcomes and counts.</StarlarkParam>
 </StarlarkParams>
 
 </StarlarkMember>

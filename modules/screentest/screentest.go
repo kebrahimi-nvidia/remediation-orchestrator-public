@@ -173,6 +173,13 @@ type NicoProvider interface {
 	ListInstancesCtx(ctx context.Context, dataHall, status string) ([]*nico.Instance, error)
 	// DataHallContexts describes the data halls a selection may scope to.
 	DataHallContexts() []*nico.DataHallContext
+	GetInstance(ctx workflow.Context, args nico.GetInstanceArgs) (*nico.GetInstanceResult, error)
+	// The workflow-side entries below back the claim workflow, which owns the
+	// claim semantics while nico stays a raw instance source.
+	FindMachine(ctx workflow.Context, machineID string) (*nico.GetMachineResult, error)
+	GetVPC(ctx workflow.Context, args nico.GetVPCArgs) (*nico.GetVPCResult, error)
+	ResolveScreeningOperatingSystem(ctx workflow.Context, dataHall string) (*nico.OperatingSystem, error)
+	CreateRepairInstance(ctx workflow.Context, args nico.CreateRepairInstanceArgs) (*nico.CreateRepairInstanceResult, error)
 }
 
 // PresignedURLProvider generates time-limited download URLs for S3 objects.
@@ -1788,6 +1795,8 @@ func NewModule(
 	w.RegisterWorkflow(AgentClassificationWorkflowName, hm.RunAgentClassificationWorkflow)
 	w.RegisterWorkflow(AgentClassificationFanOutWorkflowName, hm.AgentClassificationFanOutWorkflow)
 	w.RegisterWorkflow(ScreenTestRunAnalysisWorkflowName, hm.ScreenTestRunAnalysisWorkflow)
+	w.RegisterWorkflow(ClaimNodeWorkflowName, hm.ClaimNodeWorkflow)
+	w.RegisterWorkflow(ClaimNodesWorkflowName, hm.ClaimNodesWorkflow)
 
 	// Schedule lifecycle moved to the moduleloader reconciler.
 	// See remediation-orchestrator/moduleloader/module_schedule_sync.go.
@@ -3558,6 +3567,7 @@ func (m *Module) ToStarDict(s *scriptrt.Session, l *slog.Logger) scriptrt.StarDi
 		"NODE_HEALTH_RESET":  scriptrt.MakeStarValue("Node reset health status", string(results.NodeHealthReset)),
 	}
 
+	m.addClaimBindings(dict)
 	return dict
 }
 
@@ -3566,6 +3576,8 @@ func (m *Module) StarTypes() []scriptrt.StarType {
 		scriptrt.MakeStarType("A node group to be validated", &NodeGroup{}),
 		scriptrt.MakeStarType("A claimed node screening may use", &ClaimedNode{}),
 		scriptrt.MakeStarType("Result of screentest.list_claimed_nodes()", &ListClaimedNodesResult{}),
+		scriptrt.MakeStarType("One machine's outcome in screentest.claim_nodes()", &ClaimNodeOutcome{}),
+		scriptrt.MakeStarType("Result of screentest.claim_nodes()", &ClaimNodesResult{}),
 		scriptrt.MakeStarType("A keyword argument definition", &LaunchArgDefinition{}),
 		scriptrt.MakeStarType("Configuration for selecting nodes to test", &NodeSelectionConfig{}),
 		scriptrt.MakeStarType("Configuration for a fixed phase in screen testing", &FixedPhaseConfig{}),
