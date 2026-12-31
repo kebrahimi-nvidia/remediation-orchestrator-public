@@ -302,6 +302,29 @@ release role binds none, and a `quiesced` intake is refused.
 `maintenance_request` is accepted only on a release role; Slurm and NICo
 refuse it.
 
+`bindings.nico` (nico_bindings.go) takes no keys. `role_bindings` binds
+exactly one role, the testing role, and its value is the data hall. The
+pipeline's nodes are the hall's instances that carry the screening claim
+label. Every other role is a release role, because a node leaves the hall
+only when its instance is deleted. `repair_request` is accepted only on a
+failure destination; Slurm and Kubernetes refuse it.
+
+### NICo nodes
+
+- Population: the screentest module lists the hall's instances and keeps the
+  ones with the screening claim label (`ClaimLabelScreeningClaimID` in the
+  parent screentest module). The hostname and serial come from the node
+  registry by NICo machine ID.
+- Moves: a move starts one `screentest_release_node` workflow per node and
+  does not wait for it. The workflow deletes the instance. It refuses an
+  instance without the claim label.
+- Outcome: the destination role's intake picks it (`nicoReleaseOutcome`,
+  nico_bindings.go). `none` releases the node as passed. `repair_request`
+  releases it as failed, and the workflow then raises the request-repair
+  health override on the machine so break-fix takes it.
+- Repeats: the workflow ID is fixed per instance. A start while a release for
+  the instance is still running counts as delivered.
+
 ### Kubernetes nodes
 
 - Role: label `nro.dgxc.nvidia.com/role=<value>` from `role_bindings`.

@@ -114,6 +114,11 @@ type screentestModule interface {
 	// with registry-resolved hostnames; an empty status keeps every one
 	ListClaimedNodes(ctx workflow.Context, dataHall, status string) ([]pipeline.ClaimedNode, error)
 
+	// StartNodeRelease starts the release workflow for one claimed instance
+	// and returns once it has started. It answers pipeline.ErrReleaseOpen
+	// when a release for the instance is still running
+	StartNodeRelease(ctx workflow.Context, release pipeline.NodeRelease) error
+
 	// NodeLocations places every hostname in one read; a hostname the
 	// deployment's topology provider cannot place is absent from the answer
 	NodeLocations(ctx workflow.Context, hostnames []string) (map[string]topology.NodeLocation, error)

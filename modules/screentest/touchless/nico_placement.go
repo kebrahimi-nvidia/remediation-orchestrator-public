@@ -14,35 +14,17 @@ import (
 	"slices"
 
 	"go.temporal.io/sdk/workflow"
+
+	"github.com/dsx-ai-factory/remediation-orchestrator/modules/screentest/pipeline"
 )
 
-// nicoReleaseRequest is one node's release. It names the claimed instance to
-// hand back. The starter names the workflow from the instance
-//
-// TODO: add the fields the release workflow takes once its arguments are
-// settled
-type nicoReleaseRequest struct {
-	InstanceID string
-}
-
-// errNicoReleaseOpen is what a starter answers when a release for the same
-// instance is still open: the request is already being honored
-var errNicoReleaseOpen = errors.New("a release for this instance is already open")
-
-// nicoReleaseStarter starts one release workflow. The starter names the
-// workflow from the instance, so a second start while the first is open answers
-// errNicoReleaseOpen, and once the first closed a new start is accepted
+// nicoReleaseStarter is the one screentest call the placement makes. It starts
+// one release workflow and does not wait for it to finish. The workflow is
+// named from the instance, so a second start while the first is running
+// answers pipeline.ErrReleaseOpen. Once the first has closed, a new start is
+// accepted
 type nicoReleaseStarter interface {
-	StartRelease(ctx workflow.Context, req nicoReleaseRequest) error
-}
-
-// unwiredNicoReleaseStarter refuses every start: the release workflow's type,
-// arguments and namespace are not settled, and a guessed contract would hand
-// nodes to a workflow that does not exist
-type unwiredNicoReleaseStarter struct{}
-
-func (unwiredNicoReleaseStarter) StartRelease(workflow.Context, nicoReleaseRequest) error {
-	return errors.New("release workflow start contract not wired yet")
+	StartNodeRelease(ctx workflow.Context, release pipeline.NodeRelease) error
 }
 
 // nicoPlacement implements PlacementCapability over the tick's population
@@ -125,7 +107,8 @@ func (p *nicoPlacement) EngineQuiescedNodes(_ workflow.Context, _ []string) (map
 }
 
 // MoveGroups delivers a group by releasing each node: one release workflow per
-// node, started for the node's claimed instance. A move into the
+// node, started for the node's claimed instance. The destination role's intake
+// picks the outcome the release carries. A move into the
 // bound testing role is refused, since nodes arrive there by claim and the
 // pipeline has no way to put one in. A duplicate start while a release is open
 // counts as delivered, and a node whose last release closed is started anew
@@ -153,14 +136,17 @@ func (p *nicoPlacement) MoveGroups(ctx workflow.Context, requests []moveRequest)
 		return results
 	}
 	for _, i := range releasing {
-		results[i].Outcome = p.release(ctx, requests[i].Hostnames)
+		outcome := nicoReleaseOutcome(p.bindings.roleIntakePolicy[requests[i].ToRole])
+		results[i].Outcome = p.release(ctx, requests[i].Hostnames, outcome)
 	}
 	return results
 }
 
 // release starts one release per node. A node the read does not hold has no
-// claim to hand back, so it is reported missing instead of failing its group
-func (p *nicoPlacement) release(ctx workflow.Context, hostnames []string) placementOutcome {
+// claim to hand back, so it is reported missing instead of failing its group.
+// The machine ID goes with the instance, so the release refuses a pairing that
+// changed since the tick's read
+func (p *nicoPlacement) release(ctx workflow.Context, hostnames []string, releaseOutcome string) placementOutcome {
 	outcome := placementOutcome{Reasons: map[string]string{}}
 	sorted := slices.Compact(slices.Sorted(slices.Values(hostnames)))
 	for _, hostname := range sorted {
@@ -169,9 +155,14 @@ func (p *nicoPlacement) release(ctx workflow.Context, hostnames []string) placem
 			outcome.Missing = append(outcome.Missing, hostname)
 			continue
 		}
-		err := p.releases.StartRelease(ctx, nicoReleaseRequest{InstanceID: member.InstanceID})
+		err := p.releases.StartNodeRelease(ctx, pipeline.NodeRelease{
+			DataHall:   p.population.dataHall,
+			InstanceID: member.InstanceID,
+			MachineID:  member.MachineID,
+			Outcome:    releaseOutcome,
+		})
 		switch {
-		case err == nil || errors.Is(err, errNicoReleaseOpen):
+		case err == nil || errors.Is(err, pipeline.ErrReleaseOpen):
 			outcome.Succeeded = append(outcome.Succeeded, hostname)
 		default:
 			outcome.Rejected = append(outcome.Rejected, hostname)

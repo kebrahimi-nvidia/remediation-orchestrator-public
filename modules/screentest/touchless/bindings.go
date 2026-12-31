@@ -207,6 +207,9 @@ const (
 	// IntakeMaintenanceRequest hands the node off to the platform's own
 	// remediation by filing a maintenance request for it
 	IntakeMaintenanceRequest IntakeState = "maintenance_request"
+	// IntakeRepairRequest hands a failed node off to the platform's own
+	// repair by raising a repair request on its machine
+	IntakeRepairRequest IntakeState = "repair_request"
 )
 
 func (s IntakeState) quiesces() bool {
@@ -214,7 +217,7 @@ func (s IntakeState) quiesces() bool {
 }
 
 // knownIntakeStates is the vocabulary a binding may declare
-var knownIntakeStates = []IntakeState{IntakeQuiesced, IntakeNone, IntakeMaintenanceRequest}
+var knownIntakeStates = []IntakeState{IntakeQuiesced, IntakeNone, IntakeMaintenanceRequest, IntakeRepairRequest}
 
 //workflowcheck:ignore iterates sorted role names; no order is observable in the result
 func parseRoleIntakePolicy(entries map[string]any, spec *pipelineSpec) (map[string]IntakeState, error) {
@@ -275,6 +278,11 @@ func validateRoleContract(spec *pipelineSpec, b pipelineBindings) error {
 		// the node to an owner
 		if class := spec.roles[name].class; b.releaseRoles[name] && class != roleClassGraduationTarget && b.roleIntakePolicy[name] == IntakeNone {
 			return fmt.Errorf("pipeline spec %s: release role %q is a failure destination with a %s role_intake_policy; a release failure destination needs an intake that hands the node off, since %s would strip it into what is usually the production pool; declare such an intake, or bind the role in bindings.role_bindings to a reservation someone owns", spec.Name, name, IntakeNone, IntakeNone)
+		}
+		// a repair request is for a node that failed, so a role that passing
+		// nodes graduate to cannot carry it
+		if spec.roles[name].class == roleClassGraduationTarget && b.roleIntakePolicy[name] == IntakeRepairRequest {
+			return fmt.Errorf("pipeline spec %s: graduation role %q has a %s role_intake_policy; a repair request is for a node that failed, so declare it on a failure destination", spec.Name, name, IntakeRepairRequest)
 		}
 		// a release is only the strip; a quiesced one would need a step after it,
 		// which can strand an unreserved node no tick finds

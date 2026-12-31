@@ -39,10 +39,11 @@ func parseSlurmBindings(raw map[string]any, specName string, bound pipelineBindi
 	if err := rejectUnknownKeys(raw, slurmBindingsKeys, context); err != nil {
 		return slurmBindings{}, err
 	}
-	// a maintenance request is a Kubernetes object; slurm has no verb that files one
+	// a maintenance request is a Kubernetes object and a repair request is a
+	// NICo one; slurm has no verb that files either
 	for _, role := range slices.Sorted(maps.Keys(bound.roleIntakePolicy)) {
-		if bound.roleIntakePolicy[role] == IntakeMaintenanceRequest {
-			return slurmBindings{}, fmt.Errorf("pipeline spec %s: role %q has a %s role_intake_policy, which the slurm platform cannot deliver", specName, role, IntakeMaintenanceRequest)
+		if intake := bound.roleIntakePolicy[role]; intake == IntakeMaintenanceRequest || intake == IntakeRepairRequest {
+			return slurmBindings{}, fmt.Errorf("pipeline spec %s: role %q has a %s role_intake_policy, which the slurm platform cannot deliver", specName, role, intake)
 		}
 	}
 	b := slurmBindings{transientDrainReasonPrefix: transientDrainReasonPrefixDefault}

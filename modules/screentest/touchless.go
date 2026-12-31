@@ -71,6 +71,13 @@ func (s TouchlessSeam) ListClaimedNodes(ctx workflow.Context, dataHall, status s
 	return nodes, nil
 }
 
+// StartNodeRelease converts the pipeline contract type into the release
+// workflow's arguments. A conversion keeps the two types in step: a field
+// added to one side fails to compile until the other follows
+func (s TouchlessSeam) StartNodeRelease(ctx workflow.Context, release pipeline.NodeRelease) error {
+	return s.Module.StartNodeRelease(ctx, ReleaseNodeWorkflowArgs(release))
+}
+
 // touchless registers here because it reaches screentest only through this
 // seam, which keeps the touchless package free of the screentest module.
 func init() {

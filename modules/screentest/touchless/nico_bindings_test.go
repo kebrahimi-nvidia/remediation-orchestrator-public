@@ -6,6 +6,8 @@ package touchless
 import (
 	"strings"
 	"testing"
+
+	"github.com/dsx-ai-factory/remediation-orchestrator/modules/screentest/pipeline"
 )
 
 // nicoSpecDict is a spec for the nico platform: its one testing role binds the
@@ -54,6 +56,32 @@ func TestParseNicoBindingsAcceptsAnEmptyBlock(t *testing.T) {
 	}
 }
 
+// a failed node leaves the hall by a release role whose intake asks for repair
+func TestParseNicoBindingsAcceptsARepairRequestFailureRole(t *testing.T) {
+	t.Parallel()
+	raw := nicoSpecDict()
+	bindings := raw["bindings"].(map[string]any)
+	bindings["release_roles"] = []any{"healthy", "failed"}
+	bindings["role_intake_policy"].(map[string]any)["failed"] = string(IntakeRepairRequest)
+	raw["hold_policy"] = map[string]any{"failed": "never"}
+	for _, phase := range raw["phases"].([]any) {
+		phase.(map[string]any)["on_fail"] = map[string]any{"node": map[string]any{"to_role": "failed"}}
+	}
+	spec, err := parseNicoSpec(raw)
+	if err != nil {
+		t.Fatalf("parsePipelineSpec: %v", err)
+	}
+	if !spec.bindings.releaseRoles["failed"] || spec.bindings.roleIntakePolicy["failed"] != IntakeRepairRequest {
+		t.Errorf("bindings = %+v, want failed released with a repair request", spec.bindings)
+	}
+	if got := nicoReleaseOutcome(spec.bindings.roleIntakePolicy["failed"]); got != pipeline.ReleaseOutcomeFailed {
+		t.Errorf("failed role outcome = %q, want %q", got, pipeline.ReleaseOutcomeFailed)
+	}
+	if got := nicoReleaseOutcome(spec.bindings.roleIntakePolicy["healthy"]); got != pipeline.ReleaseOutcomePassed {
+		t.Errorf("healthy role outcome = %q, want %q", got, pipeline.ReleaseOutcomePassed)
+	}
+}
+
 func TestParseNicoBindingsRefusals(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -68,6 +96,9 @@ func TestParseNicoBindingsRefusals(t *testing.T) {
 		{"maintenance request intake", func(b map[string]any) {
 			b["role_intake_policy"].(map[string]any)["healthy"] = string(IntakeMaintenanceRequest)
 		}, `role "healthy" has a maintenance_request role_intake_policy, which the nico platform cannot deliver`},
+		{"repair request on the graduation role", func(b map[string]any) {
+			b["role_intake_policy"].(map[string]any)["healthy"] = string(IntakeRepairRequest)
+		}, `graduation role "healthy" has a repair_request role_intake_policy`},
 		{"second bound role", func(b map[string]any) {
 			b["role_bindings"].(map[string]any)["healthy"] = "other"
 			delete(b, "release_roles")

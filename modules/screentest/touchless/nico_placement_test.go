@@ -65,9 +65,9 @@ func TestNicoReleaseStartsOncePerNodeWithItsInstance(t *testing.T) {
 	if results[0].Err != nil || strings.Join(results[0].Outcome.Succeeded, ",") != "n1,n2" {
 		t.Fatalf("MoveGroups = %+v, want both nodes delivered", results[0])
 	}
-	want := []nicoReleaseRequest{
-		{InstanceID: "inst-S1"},
-		{InstanceID: "inst-S2"},
+	want := []pipeline.NodeRelease{
+		{DataHall: "dh1", InstanceID: "inst-S1", MachineID: "machine-S1", Outcome: pipeline.ReleaseOutcomePassed},
+		{DataHall: "dh1", InstanceID: "inst-S2", MachineID: "machine-S2", Outcome: pipeline.ReleaseOutcomePassed},
 	}
 	if len(starter.started) != 2 || starter.started[0] != want[0] || starter.started[1] != want[1] {
 		t.Fatalf("starts = %+v, want %+v", starter.started, want)
@@ -81,6 +81,21 @@ func TestNicoReleaseStartsOncePerNodeWithItsInstance(t *testing.T) {
 	placement.MoveGroups(nil, requests)
 	if len(starter.started) != 3 || starter.started[2].InstanceID != "inst-S1" {
 		t.Errorf("starts = %+v, want a new run for n1 alone once its release closed", starter.started)
+	}
+}
+
+// a move into the failure release role starts a release that asks for repair
+func TestNicoReleaseIntoTheRepairRoleCarriesTheFailedOutcome(t *testing.T) {
+	t.Parallel()
+	api := &fakeNicoAPI{nodes: []pipeline.ClaimedNode{claimedFixture("S1", "n1", nico.InstanceStatusReady)}}
+	starter := &fakeReleaseStarter{}
+	results := testNicoPlacement(api, starter, scopedAll()).MoveGroups(nil, []moveRequest{{Hostnames: []string{"n1"}, ToRole: "failed"}})
+	if results[0].Err != nil || strings.Join(results[0].Outcome.Succeeded, ",") != "n1" {
+		t.Fatalf("MoveGroups = %+v, want n1 delivered", results[0])
+	}
+	want := pipeline.NodeRelease{DataHall: "dh1", InstanceID: "inst-S1", MachineID: "machine-S1", Outcome: pipeline.ReleaseOutcomeFailed}
+	if len(starter.started) != 1 || starter.started[0] != want {
+		t.Errorf("starts = %+v, want %+v", starter.started, want)
 	}
 }
 

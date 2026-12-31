@@ -6,6 +6,7 @@
 package touchless
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -194,6 +195,11 @@ func (f *fakeScreentest) GetLockedNodes(_ workflow.Context, _ []string) ([]pipel
 // ListClaimedNodes answers an empty hall; NICo tests wrap the fake to seed claims
 func (f *fakeScreentest) ListClaimedNodes(_ workflow.Context, _, _ string) ([]pipeline.ClaimedNode, error) {
 	return nil, nil
+}
+
+// StartNodeRelease refuses; NICo tests pass a fakeReleaseStarter instead
+func (f *fakeScreentest) StartNodeRelease(_ workflow.Context, _ pipeline.NodeRelease) error {
+	return errors.New("fakeScreentest starts no release")
 }
 
 func (f *fakeScreentest) RegisterPipeline(_ workflow.Context, _ pipeline.RegisterPipelineArgs) error {
