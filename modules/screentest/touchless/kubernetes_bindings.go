@@ -56,6 +56,9 @@ func parseKubernetesBindings(raw map[string]any, specName string, bound pipeline
 		// every moved node is fenced, so none can land quiesced
 		case bound.roleIntakePolicy[role].quiesces():
 			return kubernetesBindings{}, fmt.Errorf("pipeline spec %s: role %q has a %s role_intake_policy, which the kubernetes platform cannot deliver; declare %s or %s", specName, role, IntakeQuiesced, IntakeNone, IntakeMaintenanceRequest)
+		// a repair request is a NICo health override; kubernetes has no verb that raises one
+		case bound.roleIntakePolicy[role] == IntakeRepairRequest:
+			return kubernetesBindings{}, fmt.Errorf("pipeline spec %s: role %q has a %s role_intake_policy, which the kubernetes platform cannot deliver; declare %s or %s", specName, role, IntakeRepairRequest, IntakeNone, IntakeMaintenanceRequest)
 		// a bound role would keep the requested node in the pipeline
 		case bound.roleIntakePolicy[role] == IntakeMaintenanceRequest && !bound.releaseRoles[role]:
 			return kubernetesBindings{}, fmt.Errorf("pipeline spec %s: role %q has a %s role_intake_policy but binds a role value; a kubernetes maintenance request hands the node off by a release, so list the role in bindings.release_roles", specName, role, IntakeMaintenanceRequest)

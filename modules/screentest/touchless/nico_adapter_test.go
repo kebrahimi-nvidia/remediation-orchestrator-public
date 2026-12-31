@@ -5,6 +5,7 @@ package touchless
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -20,6 +21,7 @@ import (
 func claimedFixture(serial, hostname, status string) pipeline.ClaimedNode {
 	return pipeline.ClaimedNode{
 		Serial:     serial,
+		MachineID:  "machine-" + serial,
 		InstanceID: "inst-" + serial,
 		Status:     status,
 		Hostname:   hostname,
@@ -53,21 +55,22 @@ func (f *fakeLocations) NodeLocations(_ workflow.Context, hostnames []string) (m
 	return f.locations, f.err
 }
 
-// fakeReleaseStarter models the rule the production starter will have, one
-// workflow per instance: a start while the instance's release is open answers
-// errNicoReleaseOpen, and a closed one is startable again
+// fakeReleaseStarter models the production starter's rule, one workflow per
+// instance: a start while the instance's release is open answers
+// pipeline.ErrReleaseOpen, and a closed one is startable again
 type fakeReleaseStarter struct {
 	open    map[string]bool
-	started []nicoReleaseRequest
+	started []pipeline.NodeRelease
 	err     error
 }
 
-func (f *fakeReleaseStarter) StartRelease(_ workflow.Context, req nicoReleaseRequest) error {
+func (f *fakeReleaseStarter) StartNodeRelease(_ workflow.Context, req pipeline.NodeRelease) error {
 	if f.err != nil {
 		return f.err
 	}
 	if f.open[req.InstanceID] {
-		return errNicoReleaseOpen
+		// the production starter wraps the sentinel with the instance
+		return fmt.Errorf("release of instance %q: %w", req.InstanceID, pipeline.ErrReleaseOpen)
 	}
 	if f.open == nil {
 		f.open = map[string]bool{}
@@ -80,12 +83,13 @@ func (f *fakeReleaseStarter) StartRelease(_ workflow.Context, req nicoReleaseReq
 func (f *fakeReleaseStarter) close(instanceID string) { delete(f.open, instanceID) }
 
 // nicoBoundBindings is a nico spec's bindings: one testing role bound to the
-// hall, one release role, and no failure role
+// hall, a release role for passed nodes, and a release role that asks for
+// repair for failed nodes
 func nicoBoundBindings() pipelineBindings {
 	return pipelineBindings{
 		roleBindings:        map[string]string{"screening": "dh1"},
-		releaseRoles:        map[string]bool{"healthy": true},
-		roleIntakePolicy:    map[string]IntakeState{"healthy": IntakeNone},
+		releaseRoles:        map[string]bool{"healthy": true, "failed": true},
+		roleIntakePolicy:    map[string]IntakeState{"healthy": IntakeNone, "failed": IntakeRepairRequest},
 		notificationChannel: "#pipeline-alerts",
 		maxParallelTests:    defaultMaxParallelTests,
 		platform:            nicoBindings{role: "screening", dataHall: "dh1"},
@@ -164,16 +168,6 @@ func TestAssembledNicoBuildRefusesNonNicoBindings(t *testing.T) {
 	}
 	if _, err = module.build(spec, liveScope(t)); err == nil || !strings.Contains(err.Error(), "needs nico bindings") {
 		t.Errorf("build error = %v, want the foreign bindings refused by name", err)
-	}
-}
-
-// the production stand-in refuses by name, so a tick never starts a release
-// under a guessed contract
-func TestUnwiredReleaseStarterRefusesByName(t *testing.T) {
-	t.Parallel()
-	err := unwiredNicoReleaseStarter{}.StartRelease(nil, nicoReleaseRequest{})
-	if err == nil || errors.Is(err, errNicoReleaseOpen) || !strings.Contains(err.Error(), "release workflow start contract not wired yet") {
-		t.Errorf("StartRelease error = %v, want the unwired contract named", err)
 	}
 }
 

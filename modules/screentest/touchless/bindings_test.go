@@ -241,16 +241,22 @@ func TestParseSlurmBindingsRefusals(t *testing.T) {
 	}
 }
 
-// slurm has no verb that files a maintenance request, so the intake is
-// refused at load
-func TestParseSlurmBindingsRefusesMaintenanceRequestIntake(t *testing.T) {
+// slurm has no verb that files a maintenance request or a repair request, so
+// both intakes are refused at load
+func TestParseSlurmBindingsRefusesHandOffRequestIntakes(t *testing.T) {
 	t.Parallel()
-	raw := handoffSpec()
-	raw["hold_policy"] = coveredPolicy()
-	raw["bindings"].(map[string]any)["role_intake_policy"].(map[string]any)["breakfix"] = string(IntakeMaintenanceRequest)
-	_, err := parseTestSpec(raw)
-	if err == nil || !strings.Contains(err.Error(), `role "breakfix" has a maintenance_request role_intake_policy, which the slurm platform cannot deliver`) {
-		t.Errorf("error = %v, want the intake refused by the slurm wrapper", err)
+	for _, intake := range []IntakeState{IntakeMaintenanceRequest, IntakeRepairRequest} {
+		intake := intake
+		t.Run(string(intake), func(t *testing.T) {
+			t.Parallel()
+			raw := handoffSpec()
+			raw["hold_policy"] = coveredPolicy()
+			raw["bindings"].(map[string]any)["role_intake_policy"].(map[string]any)["breakfix"] = string(intake)
+			_, err := parseTestSpec(raw)
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(`role "breakfix" has a %s role_intake_policy, which the slurm platform cannot deliver`, intake)) {
+				t.Errorf("error = %v, want the intake refused by the slurm wrapper", err)
+			}
+		})
 	}
 }
 

@@ -24,7 +24,7 @@ import (
 
 // assembleNico is the NICo registry entry's assembly
 func assembleNico(cfg ModuleConfig, _ scriptrt.Module, deps PlatformDeps) (*Module, error) {
-	return assembleNicoWrappedPipeline(cfg, unwiredNicoReleaseStarter{},
+	return assembleNicoWrappedPipeline(cfg, deps.ScreenTest,
 		deps.ScreenTest, newCounterMetrics(deps.Metrics), deps.History, deps.ResolveBCM)
 }
 

@@ -149,6 +149,7 @@ func TestParseKubernetesBindingsRefusals(t *testing.T) {
 		}, "a node carries one role label value"},
 		{"release role bound", bind("healthy", "healthy"), `release role "healthy" is also in bindings.role_bindings`},
 		{"quiesced intake", intake("quarantine", IntakeQuiesced), "cannot deliver"},
+		{"repair request intake", intake("breakfix", IntakeRepairRequest), `role "breakfix" has a repair_request role_intake_policy, which the kubernetes platform cannot deliver`},
 		{"maintenance request on a bound role", intake("quarantine", IntakeMaintenanceRequest), `role "quarantine" has a maintenance_request role_intake_policy but binds a role value`},
 		{"maintenance request on the testing role", intake("screening", IntakeMaintenanceRequest), `testing role "screening" carries a role_intake_policy entry`},
 		{"unknown key", kubeBlock("role_key", "x"), `unknown key "role_key"`},
