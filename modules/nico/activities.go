@@ -351,6 +351,20 @@ func (a *activities) listFromEntry(ctx context.Context, entry *dataHallEntry, si
 	}, nil
 }
 
+// GetMachine fetches one NICo machine through the named data hall.
+func (m *Module) GetMachine(ctx workflow.Context, args GetMachineArgs) (*GetMachineResult, error) {
+	dataHall, err := m.routeDataHall(ctx, args.DataHall)
+	if err != nil {
+		return nil, err
+	}
+	args.DataHall = dataHall
+	result, err := m.getMachineActFn(ctx, args).Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get_machine activity failed: %w", err)
+	}
+	return result, nil
+}
+
 func (a *activities) GetMachineActivity(ctx context.Context, args GetMachineArgs) (*GetMachineResult, error) {
 	log := activity.GetLogger(ctx)
 	entry, err := a.routeEntry(args.DataHall)
@@ -501,6 +515,22 @@ func (a *activities) PowerActivity(ctx context.Context, args AdminPowerArgs) (*A
 		MachineID: args.MachineID,
 		Action:    args.Action,
 	}, nil
+}
+
+// HealthOverrideAdd puts a health report override on one NICo machine through
+// the named data hall. Adding an override that is already there replaces it,
+// so a repeated call is safe.
+func (m *Module) HealthOverrideAdd(ctx workflow.Context, args HealthOverrideAddArgs) (*HealthOverrideAddResult, error) {
+	dataHall, err := m.routeDataHall(ctx, args.DataHall)
+	if err != nil {
+		return nil, err
+	}
+	args.DataHall = dataHall
+	result, err := m.healthOverrideAddRESTActFn(ctx, args).Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("health_override_add_rest activity failed: %w", err)
+	}
+	return result, nil
 }
 
 // HealthOverrideAddRESTActivity inserts a health report override via the NICo

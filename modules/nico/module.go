@@ -376,15 +376,7 @@ func (m *Module) ToStarDict(s *scriptrt.Session, l *slog.Logger) scriptrt.StarDi
 				{Name: "result", Doc: "GetMachineResult with .success, .cluster, .machine."},
 			},
 			func(ctx workflow.Context, dataHall, machineID string) (*GetMachineResult, error) {
-				dataHall, err := m.routeDataHall(ctx, dataHall)
-				if err != nil {
-					return nil, err
-				}
-				result, err := m.getMachineActFn(ctx, GetMachineArgs{MachineID: machineID, DataHall: dataHall}).Get(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("get_machine activity failed: %w", err)
-				}
-				return result, nil
+				return m.GetMachine(ctx, GetMachineArgs{MachineID: machineID, DataHall: dataHall})
 			},
 		),
 		"health_override_add": scriptrt.MakeStarFn(
@@ -400,15 +392,7 @@ func (m *Module) ToStarDict(s *scriptrt.Session, l *slog.Logger) scriptrt.StarDi
 				{Name: "result", Doc: "HealthOverrideAddResult with .success, .error, .cluster, .machine_id, .template."},
 			},
 			func(ctx workflow.Context, dataHall, machineID, template string) (*HealthOverrideAddResult, error) {
-				dataHall, err := m.routeDataHall(ctx, dataHall)
-				if err != nil {
-					return nil, err
-				}
-				result, err := m.healthOverrideAddRESTActFn(ctx, HealthOverrideAddArgs{MachineID: machineID, Template: template, DataHall: dataHall}).Get(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("health_override_add_rest activity failed: %w", err)
-				}
-				return result, nil
+				return m.HealthOverrideAdd(ctx, HealthOverrideAddArgs{MachineID: machineID, Template: template, DataHall: dataHall})
 			},
 		),
 		"health_override_remove": scriptrt.MakeStarFn(
@@ -633,15 +617,7 @@ func (m *Module) ToStarDict(s *scriptrt.Session, l *slog.Logger) scriptrt.StarDi
 			[]scriptrt.Param{{Name: "data_hall", Doc: dataHallParamDoc}, {Name: "repair_instance_id", Doc: "NICo repair instance ID."}},
 			[]scriptrt.Return{{Name: "result", Doc: "ReleaseRepairInstanceResult confirming the release."}},
 			func(ctx workflow.Context, dataHall, instanceID string) (*ReleaseRepairInstanceResult, error) {
-				dataHall, err := m.routeDataHall(ctx, dataHall)
-				if err != nil {
-					return nil, err
-				}
-				result, err := m.releaseRepairInstanceActFn(ctx, ReleaseRepairInstanceArgs{InstanceID: instanceID, DataHall: dataHall}).Get(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("release_repair_instance activity failed: %w", err)
-				}
-				return result, nil
+				return m.ReleaseRepairInstance(ctx, ReleaseRepairInstanceArgs{InstanceID: instanceID, DataHall: dataHall})
 			},
 		),
 	}

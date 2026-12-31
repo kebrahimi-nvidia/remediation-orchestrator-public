@@ -117,15 +117,7 @@ func (m *Module) networkStarDict() scriptrt.StarDict {
 			},
 			[]scriptrt.Return{{Name: "result", Doc: "GetInstanceResult with the instance and source data hall."}},
 			func(ctx workflow.Context, dataHall, instanceID string) (*GetInstanceResult, error) {
-				dataHall, err := m.routeDataHall(ctx, dataHall)
-				if err != nil {
-					return nil, err
-				}
-				result, err := m.getInstanceActFn(ctx, GetInstanceArgs{InstanceID: instanceID, DataHall: dataHall}).Get(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("get_instance activity failed: %w", err)
-				}
-				return result, nil
+				return m.GetInstance(ctx, GetInstanceArgs{InstanceID: instanceID, DataHall: dataHall})
 			},
 		),
 		"get_subnet": scriptrt.MakeStarFn(

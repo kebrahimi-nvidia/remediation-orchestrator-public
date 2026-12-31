@@ -1,0 +1,36 @@
+---
+title: "screentest.ReleaseNodesResult"
+---
+
+{/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */}
+
+import { StarlarkMember } from "../../../../components/StarlarkMember";
+
+Result of screentest.release_nodes()
+
+## Members
+
+- [failed](#failed)
+- [nodes](#nodes)
+- [succeeded](#succeeded)
+
+## failed
+
+<StarlarkMember signature="screentest.ReleaseNodesResult.failed" type="int">
+Instances whose release failed
+</StarlarkMember>
+
+## nodes
+
+<StarlarkMember signature="screentest.ReleaseNodesResult.nodes" type="list[any]">
+Per-instance release outcomes, in input order
+</StarlarkMember>
+
+## succeeded
+
+<StarlarkMember signature="screentest.ReleaseNodesResult.succeeded" type="int">
+Instances released
+</StarlarkMember>

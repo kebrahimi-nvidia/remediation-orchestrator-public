@@ -26,6 +26,8 @@ type mockNicoProvider struct {
 	err         error
 	gotHalls    []string
 	gotStatuses []string
+	// release scripts the calls the release workflow makes.
+	release mockNicoReleaseCalls
 }
 
 func (m *mockNicoProvider) DataHallContexts() []*nico.DataHallContext {

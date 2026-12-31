@@ -22,6 +22,7 @@ func TestLegacyWorkflowNames(t *testing.T) {
 		"screen_test_phase",
 		"screentest_clean_up_node_locks",
 		"screentest_regenerate_thresholds",
+		"screentest_release_node",
 		"screentest_sync_node_health_history",
 	}
 

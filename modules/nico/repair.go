@@ -384,6 +384,21 @@ func (a *activities) SetRepairOutcomeLabelsActivity(ctx context.Context, args Se
 	return &UpdateMachineResult{Success: true, Cluster: entry.cluster, Machine: machine}, nil
 }
 
+// ReleaseRepairInstance deletes one NICo instance through the named data
+// hall. An instance that is already gone counts as released.
+func (m *Module) ReleaseRepairInstance(ctx workflow.Context, args ReleaseRepairInstanceArgs) (*ReleaseRepairInstanceResult, error) {
+	dataHall, err := m.routeDataHall(ctx, args.DataHall)
+	if err != nil {
+		return nil, err
+	}
+	args.DataHall = dataHall
+	result, err := m.releaseRepairInstanceActFn(ctx, args).Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("release_repair_instance activity failed: %w", err)
+	}
+	return result, nil
+}
+
 func (a *activities) ReleaseRepairInstanceActivity(ctx context.Context, args ReleaseRepairInstanceArgs) (*ReleaseRepairInstanceResult, error) {
 	if args.InstanceID == "" {
 		return nil, invalidRepairArgumentError(errors.New("instance_id is required"))

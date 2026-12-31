@@ -12,6 +12,7 @@ go_library(
         "claimed_node.go",
         "launch_args.go",
         "models.go",
+        "node_release.go",
         "pipeline_registry.go",
         "reset_from_phase.go",
         "resolved_scope.go",

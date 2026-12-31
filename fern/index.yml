@@ -648,6 +648,12 @@ navigation:
               - page: "screentest.RegisteredPipelinePhase"
                 slug: "screentest.registeredpipelinephase"
                 path: ./pages/reference/starlark/types/screentest.registeredpipelinephase.mdx
+              - page: "screentest.ReleaseNodeOutcome"
+                slug: "screentest.releasenodeoutcome"
+                path: ./pages/reference/starlark/types/screentest.releasenodeoutcome.mdx
+              - page: "screentest.ReleaseNodesResult"
+                slug: "screentest.releasenodesresult"
+                path: ./pages/reference/starlark/types/screentest.releasenodesresult.mdx
               - page: "screentest.ScreenTestFailureMessage"
                 slug: "screentest.screentestfailuremessage"
                 path: ./pages/reference/starlark/types/screentest.screentestfailuremessage.mdx

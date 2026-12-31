@@ -1,0 +1,71 @@
+---
+title: "screentest.ReleaseNodeOutcome"
+---
+
+{/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */}
+
+import { StarlarkMember } from "../../../../components/StarlarkMember";
+
+One instance's outcome in screentest.release_nodes()
+
+## Members
+
+- [error](#error)
+- [instance_id](#instance_id)
+- [instance_state](#instance_state)
+- [machine_id](#machine_id)
+- [repair_requested](#repair_requested)
+- [run_id](#run_id)
+- [status](#status)
+- [workflow_id](#workflow_id)
+
+## error
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.error" type="string">
+Failure reason when status is failed
+</StarlarkMember>
+
+## instance_id
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.instance_id" type="string">
+NICo instance ID that was released
+</StarlarkMember>
+
+## instance_state
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.instance_state" type="string">
+deleted, already\_terminating, or already\_absent
+</StarlarkMember>
+
+## machine_id
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.machine_id" type="string">
+NICo machine ID the instance was on
+</StarlarkMember>
+
+## repair_requested
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.repair_requested" type="bool">
+Whether the request-repair health override was raised
+</StarlarkMember>
+
+## run_id
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.run_id" type="string">
+Release workflow run ID
+</StarlarkMember>
+
+## status
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.status" type="string">
+released or failed
+</StarlarkMember>
+
+## workflow_id
+
+<StarlarkMember signature="screentest.ReleaseNodeOutcome.workflow_id" type="string">
+Release workflow ID (one fixed ID per instance)
+</StarlarkMember>

@@ -291,6 +291,10 @@ func (c *client) HealthReportOverrideRemove(ctx context.Context, machineID, sour
 		nil, nil, nil, http.StatusNoContent)
 }
 
+// HealthOverrideTemplateRequestRepair is the override template that asks
+// break-fix to repair a machine.
+const HealthOverrideTemplateRequestRepair = "request-repair"
+
 // templateToSource maps a template name to its override source string.
 func templateToSource(template string) (string, error) {
 	switch template {
@@ -298,7 +302,7 @@ func templateToSource(template string) (string, error) {
 		return "overrides.host-update", nil
 	case "dpu-preserving-repair":
 		return "overrides.dpu-preserving-repair", nil
-	case "request-repair":
+	case HealthOverrideTemplateRequestRepair:
 		// NICo clears this source on a repair-tenant release labeled repair_status=Completed.
 		return "repair-request", nil
 	default:
@@ -327,7 +331,7 @@ func buildHealthOverrideREST(template string) (MachineHealthReportEntryRequest, 
 				Classifications: classifications,
 			}},
 		}, nil
-	case "request-repair":
+	case HealthOverrideTemplateRequestRepair:
 		return MachineHealthReportEntryRequest{
 			Source: source,
 			Mode:   "Merge",
